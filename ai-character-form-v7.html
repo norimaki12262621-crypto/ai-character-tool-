@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎨 AIキャラクター作成ツール 完成版</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap');
+  :root {
+    --bg: #1a1028;
+    --card: #241836;
+    --card2: #1e1430;
+    --border: rgba(255,255,255,0.08);
+    --gold: #FFD966;
+    --pink: #FF8FAB;
+    --mint: #7FDBCA;
+    --purple: #C77DFF;
+    --blue: #74B9FF;
+    --orange: #FFAA5C;
+    --green: #6BCB77;
+    --text: #F0EAF8;
+    --muted: rgba(240,234,248,0.58);
+    --shadow: 0 10px 30px rgba(0,0,0,0.28);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-size: 16px;
+    padding-bottom: 80px;
+    background-image:
+      radial-gradient(ellipse at 20% 20%, rgba(199,125,255,0.09) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 80%, rgba(127,219,202,0.07) 0%, transparent 60%),
+      linear-gradient(180deg, rgba(255,255,255,0.02), transparent 20%);
+  }
+  .header {
+    background: linear-gradient(135deg, #2d1b4e 0%, #1a2a4a 100%);
+    padding: 28px 20px 22px;
+    text-align: center;
+    border-bottom: 1px solid rgba(199,125,255,0.2);
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before, .header::after {
+    position: absolute;
+    font-size: 82px;
+    opacity: 0.06;
+    pointer-events: none;
+  }
+  .header::before { content: '✨'; top: -10px; left: -10px; }
+  .header::after { content: '🌟'; bottom: -10px; right: -10px; }
+  .header h1 {
+    font-size: 1.6rem;
+    font-weight: 900;
+    background: linear-gradient(90deg, var(--gold), var(--pink), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+    line-height: 1.25;
+  }
+  .header p {
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin-bottom: 14px;
+    line-height: 1.6;
+  }
+  .header-badge {
+    display: inline-flex;
+    gap: 8px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 0.82rem;
+    color: var(--gold);
+    font-weight: 700;
+    line-height: 1.6;
+  }
+  .mini-uses {
+    max-width: 500px;
+    margin: 14px auto 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 0 16px 16px;
+  }
+  .mini-use {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: var(--text);
+    border-radius: 14px;
+    padding: 10px 8px;
+    text-align: center;
+    font-size: 0.76rem;
+    font-weight: 800;
+    line-height: 1.45;
+  }
+  .content { padding: 16px; max-width: 500px; margin: 0 auto; }
+  .step-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 24px 0 10px;
+  }
+  .step-badge {
+    background: linear-gradient(135deg, var(--purple), var(--pink));
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .step-label { font-size: 1rem; font-weight: 900; color: var(--text); }
+  .card {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 22px;
+    padding: 20px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .card-head { font-size: 1.05rem; font-weight: 900; margin-bottom: 4px; }
+  .card-sub { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; line-height: 1.6; }
+  .btn-grid { display: flex; flex-direction: column; gap: 8px; }
+  .sel-btn, .angle-btn, .expr-btn {
+    background: rgba(255,255,255,0.04);
+    border: 1.5px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 12px 16px;
+    text-align: left;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.18s;
+    font-family: 'Zen Maru Gothic', sans-serif;
+  }
+  .sel-btn, .expr-btn { font-size: 0.95rem; font-weight: 700; line-height: 1.3; }
+  .sel-btn .sub, .expr-btn .sub {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 3px;
+    font-weight: 400;
+    line-height: 1.45;
+  }
+  .angle-btn .name { font-size: 1rem; font-weight: 900; margin-bottom: 4px; }
+  .angle-btn .desc { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+  .sel-btn:active, .angle-btn:active, .expr-btn:active, .copy-btn:active, .generate-btn:active, .quick-btn:active { transform: scale(0.98); }
+  .sel-btn.selected { border-color: var(--pink); background: rgba(255,143,171,0.12); color: var(--pink); }
+  .sel-btn.selected .sub { color: rgba(255,143,171,0.72); }
+  .angle-btn.selected { border-color: var(--blue); background: rgba(116,185,255,0.1); color: var(--blue); }
+  .angle-btn.selected .desc { color: rgba(116,185,255,0.72); }
+  .expr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .expr-btn.selected { border-color: var(--mint); background: rgba(127,219,202,0.11); color: var(--mint); }
+  .expr-btn.selected .sub { color: rgba(127,219,202,0.7); }
+  .input-label { font-size: 0.95rem; font-weight: 900; margin-bottom: 8px; display: block; color: var(--text); }
+  .input-hint { font-size: 0.78rem; color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .text-input {
+    width: 100%;
+    background: rgba(255,255,255,0.06);
+    border: 1.5px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-size: 0.95rem;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    margin-bottom: 12px;
+  }
+  .text-input:focus {
+    outline: none;
+    border-color: var(--pink);
+    box-shadow: 0 0 0 4px rgba(255,143,171,0.10);
+  }
+  .text-input::placeholder { color: rgba(240,234,248,0.25); }
+  .species-box {
+    background: rgba(255,215,102,0.07);
+    border: 1.5px solid rgba(255,215,102,0.25);
+    border-radius: 16px;
+    padding: 14px;
+    margin-top: 12px;
+  }
+  .species-box-label { font-size: 0.85rem; font-weight: 900; color: var(--gold); margin-bottom: 8px; }
+  .tips-card {
+    background: rgba(127,219,202,0.08);
+    border: 1.5px solid rgba(127,219,202,0.25);
+    border-radius: 18px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+  }
+  .tips-card h3 { font-size: 0.95rem; color: var(--mint); margin-bottom: 6px; }
+  .tips-card p { font-size: 0.85rem; color: var(--muted); line-height: 1.75; }
+  .generate-btn {
+    width: 100%;
+    padding: 18px;
+    border: none;
+    border-radius: 18px;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    color: white;
+    font-size: 1.08rem;
+    font-weight: 900;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 12px;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    box-shadow: 0 4px 20px rgba(255,143,171,0.3);
+    letter-spacing: 0.4px;
+  }
+  .generate-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+  .loading-box { display: none; text-align: center; padding: 28px 20px; color: var(--muted); font-size: 0.9rem; }
+  .loading-box.show { display: block; }
+  .spinner {
+    width: 36px; height: 36px; border: 3px solid rgba(199,125,255,0.2);
+    border-top-color: var(--purple); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .result-area { display: none; margin-top: 20px; }
+  .result-area.show { display: block; }
+  .warn-box {
+    background: rgba(255,143,171,0.08);
+    border: 1.5px solid rgba(255,143,171,0.25);
+    border-radius: 14px;
+    padding: 12px 16px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--pink);
+    margin-bottom: 14px;
+    line-height: 1.6;
+  }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tab-btn {
+    flex: 1; padding: 12px 8px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.04); color: var(--muted); font-size: 0.88rem; font-weight: 900; cursor: pointer;
+    font-family: 'Zen Maru Gothic', sans-serif; transition: all 0.2s; line-height: 1.4;
+  }
+  .tab-btn.ja-active { background: rgba(255,215,102,0.12); border-color: var(--gold); color: var(--gold); }
+  .tab-btn.en-active { background: rgba(116,185,255,0.12); border-color: var(--blue); color: var(--blue); }
+  .tab-content { display: none; }
+  .tab-content.show { display: block; }
+  .result-card {
+    background: rgba(0,0,0,0.35);
+    border: 1.5px solid rgba(255,255,255,0.1);
+    border-radius: 18px;
+    padding: 18px;
+    margin-bottom: 12px;
+  }
+  .result-card.en { border-color: rgba(116,185,255,0.25); background: rgba(0,20,50,0.38); }
+  .result-card.sub { border-color: rgba(127,219,202,0.25); background: rgba(0,30,25,0.25); }
+  .result-label { font-size: 0.82rem; font-weight: 900; letter-spacing: 1px; margin-bottom: 10px; }
+  .result-textarea {
+    width: 100%; background: rgba(255,255,255,0.05); border: 1.5px solid rgba(255,255,255,0.1); border-radius: 12px;
+    padding: 12px 14px; color: var(--text); font-size: 0.88rem; line-height: 1.8; font-family: 'Zen Maru Gothic', sans-serif;
+    resize: vertical; margin-top: 4px; min-height: 100px;
+  }
+  .result-textarea:focus { outline: none; border-color: var(--pink); }
+  .result-textarea.code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; }
+  .tap-hint { font-size: 0.72rem; color: var(--muted); margin-top: 6px; text-align: right; }
+  .copy-btn, .quick-btn {
+    width: 100%; margin-top: 10px; background: rgba(255,255,255,0.08); border: 1.5px solid rgba(255,255,255,0.15);
+    border-radius: 12px; color: var(--text); padding: 11px; font-size: 0.9rem; font-weight: 900; cursor: pointer;
+    font-family: 'Zen Maru Gothic', sans-serif; transition: all 0.2s;
+  }
+  .copy-btn.copied, .quick-btn.copied { background: var(--green); color: #08150a; border-color: transparent; }
+  .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .helper-note {
+    margin-top: 10px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+  @media (max-width: 420px) {
+    .expr-grid, .mini-uses, .quick-actions { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🎨 AIキャラクター<br>作成ツール 完成版</h1>
+  <p>日本語で選ぶだけ。<br>英語プロンプトもその場で自動生成。</p>
+  <div class="header-badge">🇯🇵 日本語生成　&nbsp;|&nbsp;　🇺🇸 Leonardo / Midjourney向け英語</div>
+</div>
+
+<div class="mini-uses">
+  <div class="mini-use">SNS用キャラ</div>
+  <div class="mini-use">ショート動画用</div>
+  <div class="mini-use">LINEスタンプ用</div>
+</div>
+
+<div class="content">
+  <div class="step-title">
+    <span class="step-badge">STEP 1</span>
+    <span class="step-label">キャラクターの種類</span>
+  </div>
+  <div class="card">
+    <div class="card-head">何のキャラクター？</div>
+    <div class="card-sub">カテゴリをタップしてから、下の欄に具体名を入力してね</div>
+    <div class="btn-grid">
+      <button class="sel-btn" onclick="setSpeciesHint(this)">🐾 動物系<span class="sub">イヌ・ネコ・クマ・ウサギ・パンダなど</span></button>
+      <button class="sel-btn" onclick="setSpeciesHint(this)">👧 人間系<span class="sub">男の子・女の子・魔法使い・探検家など</span></button>
+      <button class="sel-btn" onclick="setSpeciesHint(this)">🐟 魚・海の生き物<span class="sub">サメ・クラゲ・タコ・イルカなど</span></button>
+      <button class="sel-btn" onclick="setSpeciesHint(this)">🧚 虫・小さな生き物<span class="sub">てんとう虫・妖精・精霊など</span></button>
+      <button class="sel-btn" onclick="setSpeciesHint(this)">👻 その他<span class="sub">おばけ・ロボット・食べ物・架空の生物など</span></button>
+    </div>
+    <div class="species-box">
+      <div class="species-box-label">✏️ 具体的な種類を入力（必須）</div>
+      <input class="text-input" id="species" placeholder="例：ペンギン・カメレオン・くま・いちごの妖精" style="margin-bottom:0">
+    </div>
+  </div>
+
+  <div class="tips-card">
+    <h3>📸 写真からキャラ化したい時</h3>
+    <p>ChatGPTに写真を添付して「この写真の人物をキャラクター風にして」と送ればOK。<br>このフォームで作ったプロンプトを足すと、質感や表情まで細かく固定できます。</p>
+  </div>
+
+  <div class="step-title">
+    <span class="step-badge">STEP 2</span>
+    <span class="step-label">見た目の特徴</span>
+  </div>
+  <div class="card">
+    <div class="card-head">キャラクターの詳細</div>
+    <div class="card-sub">思ったことをそのまま選ぶだけでOK</div>
+
+    <label class="input-label">🐾 体型</label>
+    <div class="btn-grid" style="margin-bottom:16px">
+      <button class="sel-btn selected" onclick="sel('bodytype', OPTIONS.bodytype.round, this)">ぽっちゃり丸い 🐾<span class="sub">かわいい系・食べ物キャラに最適</span></button>
+      <button class="sel-btn" onclick="sel('bodytype', OPTIONS.bodytype.slim, this)">すらっと細い ✨<span class="sub">クール系・人間キャラに最適</span></button>
+      <button class="sel-btn" onclick="sel('bodytype', OPTIONS.bodytype.compact, this)">小さくてコンパクト 🌟<span class="sub">ミニキャラ・妖精系に最適</span></button>
+      <button class="sel-btn" onclick="sel('bodytype', OPTIONS.bodytype.heavy, this)">大きくどっしり 💪<span class="sub">クマ・恐竜系に最適</span></button>
+    </div>
+
+    <label class="input-label">🎨 色<span class="input-hint">自由に書いてOK！</span></label>
+    <input class="text-input" id="color" placeholder="例：純白・オレンジと茶色のまだら・水色グラデーション">
+
+    <label class="input-label">✨ 質感</label>
+    <div class="btn-grid" style="margin-bottom:16px">
+      <button class="sel-btn" onclick="sel('texture', OPTIONS.texture.fluffy, this)">🐰 ふわふわ<span class="sub">動物系の王道</span></button>
+      <button class="sel-btn" onclick="sel('texture', OPTIONS.texture.smooth, this)">✨ ツルツル<span class="sub">魚・ロボット系に最適</span></button>
+      <button class="sel-btn" onclick="sel('texture', OPTIONS.texture.mochi, this)">🍡 もちもち<span class="sub">白いキャラ・丸いキャラに最適</span></button>
+      <button class="sel-btn" onclick="sel('texture', OPTIONS.texture.jelly, this)">💎 ゼリー・透明<span class="sub">水系・グミ系に最適</span></button>
+      <button class="sel-btn" onclick="sel('texture', OPTIONS.texture.clay, this)">🏺 粘土・クレイ<span class="sub">立体感がほしい時に</span></button>
+      <button class="sel-btn" onclick="sel('texture', OPTIONS.texture.reptile, this)">🦎 ザラザラ<span class="sub">恐竜・爬虫類系に最適</span></button>
+      <button class="sel-btn" onclick="sel('texture', OPTIONS.texture.glitter, this)">✨ キラキラ・ラメ<span class="sub">魔法・星・ファンタジー系に最適</span></button>
+      <button class="sel-btn" onclick="sel('texture', OPTIONS.texture.metal, this)">🤖 メタリック<span class="sub">ロボット・サイバー系に最適</span></button>
+      <button class="sel-btn" onclick="sel('texture', OPTIONS.texture.cloud, this)">☁️ もこもこ綿<span class="sub">雲・綿菓子・ふわふわ系に最適</span></button>
+    </div>
+
+    <label class="input-label">👒 装備・身につけるもの<span class="input-hint">なしでもOK</span></label>
+    <input class="text-input" id="equipment" placeholder="例：トゲトゲの首輪・カウボーイハット・赤いマント・なし">
+
+    <label class="input-label">😊 性格・表情<span class="input-hint">自由入力もOK</span></label>
+    <input class="text-input" id="personality" placeholder="例：めちゃくちゃ笑顔でキラキラした目・クールな顔">
+  </div>
+
+  <div class="step-title">
+    <span class="step-badge">STEP 3</span>
+    <span class="step-label">表情ワンタップ追加</span>
+  </div>
+  <div class="card">
+    <div class="card-head">表情8パターン</div>
+    <div class="card-sub">あとから量産しやすいように、強めの表情ワードをワンタップで入れられるようにしたよ</div>
+    <div class="expr-grid">
+      <button class="expr-btn" onclick="setExpression(OPTIONS.expression.happy, this)">😊 喜び<span class="sub">明るい笑顔・キラキラ感</span></button>
+      <button class="expr-btn" onclick="setExpression(OPTIONS.expression.cool, this)">😎 クール<span class="sub">無表情寄り・落ち着いた顔</span></button>
+      <button class="expr-btn" onclick="setExpression(OPTIONS.expression.sad, this)">🥺 悲しい<span class="sub">うるうる目・しょんぼり</span></button>
+      <button class="expr-btn" onclick="setExpression(OPTIONS.expression.angry, this)">😤 怒り<span class="sub">ムッとした顔</span></button>
+      <button class="expr-btn" onclick="setExpression(OPTIONS.expression.worried, this)">😰 焦り<span class="sub">困り顔・あわあわ感</span></button>
+      <button class="expr-btn" onclick="setExpression(OPTIONS.expression.thinking, this)">🤔 悩み<span class="sub">考え込み・迷い顔</span></button>
+      <button class="expr-btn" onclick="setExpression(OPTIONS.expression.surprised, this)">😲 驚き<span class="sub">目を丸く開く</span></button>
+      <button class="expr-btn" onclick="setExpression(OPTIONS.expression.scared, this)">😱 恐怖<span class="sub">びくっとした表情</span></button>
+    </div>
+    <div class="helper-note">※ 上のボタンを押すと「性格・表情」欄に自動入力されます。あとから手入力で微調整もOK。</div>
+  </div>
+
+  <div class="step-title">
+    <span class="step-badge">STEP 4</span>
+    <span class="step-label">カメラアングル</span>
+  </div>
+  <div class="card">
+    <div class="card-head">構図を選ぶ</div>
+    <div class="card-sub">目的に合わせて選んでね</div>
+    <div class="btn-grid">
+      <button class="angle-btn" onclick="sel('angle', OPTIONS.angle.close, this)">
+        <div class="name">😊 顔のみ</div>
+        <div class="desc">表情・顔パーツを決めたい時に最適</div>
+      </button>
+      <button class="angle-btn" onclick="sel('angle', OPTIONS.angle.front, this)">
+        <div class="name">🖼️ 正面</div>
+        <div class="desc">表情パターン作りに最適</div>
+      </button>
+      <button class="angle-btn" onclick="sel('angle', OPTIONS.angle.diagonal, this)">
+        <div class="name">↗️ 斜め45度</div>
+        <div class="desc">自然で使いやすい。最初の生成におすすめ</div>
+      </button>
+      <button class="angle-btn" onclick="sel('angle', OPTIONS.angle.full, this)">
+        <div class="name">🧍 全身</div>
+        <div class="desc">動画用・スタンプ用にも向いてる</div>
+      </button>
+    </div>
+  </div>
+
+  <div class="step-title">
+    <span class="step-badge">STEP 5</span>
+    <span class="step-label">画像スタイル</span>
+  </div>
+  <div class="card">
+    <div class="card-head">絵のテイスト</div>
+    <div class="card-sub">抽象ワードではなく、ブレにくい形に整えてあるよ</div>
+    <div class="btn-grid">
+      <button class="sel-btn selected" onclick="sel('style', OPTIONS.style.pixar, this)">🎬 Pixar風3D<span class="sub">丸くて可愛い・立体感強め</span></button>
+      <button class="sel-btn" onclick="sel('style', OPTIONS.style.picturebook, this)">📖 絵本風<span class="sub">やわらかく温かい・童話っぽい</span></button>
+      <button class="sel-btn" onclick="sel('style', OPTIONS.style.anime, this)">🌸 アニメ風<span class="sub">くっきり・可愛く映える</span></button>
+      <button class="sel-btn" onclick="sel('style', OPTIONS.style.real3d, this)">📸 リアル寄り<span class="sub">質感重視・リアルかわいい系</span></button>
+    </div>
+  </div>
+
+  <button class="generate-btn" id="generate-btn" onclick="generatePrompt()">✨ プロンプトを自動生成する</button>
+
+  <div class="loading-box" id="loading-box">
+    <div class="spinner"></div>
+    いい感じの日本語と英語に整えています…
+  </div>
+
+  <div class="result-area" id="result-area">
+    <div class="step-title" style="margin-top:24px">
+      <span class="step-badge" style="background:linear-gradient(135deg,var(--mint),var(--blue))">完成！</span>
+      <span class="step-label">生成されたプロンプト</span>
+    </div>
+
+    <div class="warn-box">
+      ⚠️ 同じプロンプトでも画像AIは少しずつ違う絵を出します。<br>
+      気に入ったものが出たら保存して、そこから表情だけ変えるのがおすすめです。
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn ja-active" id="tab-ja" onclick="switchTab('ja')">🇯🇵 日本語<br><span style="font-size:0.72rem;font-weight:500">ChatGPT・Gemini・汎用</span></button>
+      <button class="tab-btn" id="tab-en" onclick="switchTab('en')">🇺🇸 英語<br><span style="font-size:0.72rem;font-weight:500">Leonardo・MJ・画像AI向け</span></button>
+    </div>
+
+    <div class="tab-content show" id="content-ja">
+      <div class="result-card">
+        <div class="result-label" style="color:var(--mint)">✅ プロンプト（日本語）</div>
+        <textarea class="result-textarea" id="main-prompt-ja" readonly onclick="this.select()"></textarea>
+        <div class="tap-hint">👆 タップで全選択 → 長押しでコピー</div>
+        <button class="copy-btn" onclick="copyResult('main-prompt-ja', this)">📋 コピーする</button>
+      </div>
+    </div>
+
+    <div class="tab-content" id="content-en">
+      <div class="result-card en">
+        <div class="result-label" style="color:var(--blue)">✅ プロンプト（英語）</div>
+        <textarea class="result-textarea code" id="main-prompt-en" readonly onclick="this.select()"></textarea>
+        <div class="tap-hint">👆 タップで全選択 → 長押しでコピー</div>
+        <button class="copy-btn" onclick="copyResult('main-prompt-en', this)">📋 コピーする</button>
+      </div>
+      <div class="result-card sub">
+        <div class="result-label" style="color:var(--mint)">✨ 表情だけ差し替える用ワード</div>
+        <textarea class="result-textarea code" id="expression-helper" readonly onclick="this.select()"></textarea>
+        <div class="tap-hint">👆 表情差分を量産したい時に使ってね</div>
+        <div class="quick-actions">
+          <button class="quick-btn" onclick="appendExpression()">➕ 英語プロンプト末尾に追加</button>
+          <button class="quick-btn" onclick="copyResult('expression-helper', this)">📋 これだけコピー</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const OPTIONS = {
+    bodytype: {
+      round:   { ja: 'ぽっちゃり丸い体型', en: 'chubby round body' },
+      slim:    { ja: 'すらっと細い体型', en: 'slim body' },
+      compact: { ja: '小さくてコンパクトな体型', en: 'tiny compact body' },
+      heavy:   { ja: '大きくどっしりした体型', en: 'big sturdy body' }
+    },
+    texture: {
+      fluffy:  { ja: 'ふわふわの毛並み', en: 'soft fluffy fur texture' },
+      smooth:  { ja: 'ツルツルなめらかな肌', en: 'smooth glossy skin texture' },
+      mochi:   { ja: 'もちもちぷっくりした肌', en: 'soft squishy mochi-like texture' },
+      jelly:   { ja: 'ゼリーのような透明感のある肌', en: 'jelly-like translucent texture' },
+      clay:    { ja: '粘土のようなリアルな質感', en: 'realistic clay-like texture' },
+      reptile: { ja: 'ザラザラした爬虫類のような皮膚', en: 'rough reptile-like skin texture' },
+      glitter: { ja: 'キラキラ光るラメ・グリッター質感', en: 'sparkling glitter texture' },
+      metal:   { ja: 'メタリックな金属質感', en: 'metallic texture' },
+      cloud:   { ja: 'フワフワの綿のような雲質感', en: 'soft fluffy cotton-like cloud texture' }
+    },
+    angle: {
+      close:    { ja: '顔のみのクローズアップ', en: 'close-up portrait' },
+      front:    { ja: '正面アングル', en: 'front-facing view' },
+      diagonal: { ja: '斜め45度アングル', en: 'three-quarter 45-degree view' },
+      full:     { ja: '全身が見える構図', en: 'full-body view' }
+    },
+    style: {
+      pixar:      { ja: 'Pixar風の3Dキャラクター、丸くてかわいい立体的な仕上がり', en: 'Pixar-style 3D character, rounded shapes, cute dimensional look, soft cinematic lighting' },
+      picturebook:{ ja: '絵本のようなやわらかく温かいイラスト風', en: 'picture-book style illustration, warm and gentle atmosphere, soft storybook rendering' },
+      anime:      { ja: 'アニメ風のくっきりした可愛いイラスト', en: 'anime-style illustration, sharp clean lines, cute expressive design' },
+      real3d:     { ja: 'リアルな質感の3Dレンダリング、写実的でかわいい', en: 'realistic 3D render, detailed materials, realistic but cute look' }
+    },
+    expression: {
+      happy:     { ja: 'めちゃくちゃ笑顔でキラキラした目', en: 'cute smiling face, bright sparkling eyes, joyful expression' },
+      cool:      { ja: 'クールで落ち着いた表情', en: 'calm cool expression, confident face' },
+      sad:       { ja: 'うるうるした目でしょんぼりした表情', en: 'teary eyes, sad pout, droopy expression' },
+      angry:     { ja: 'ムッとした怒った表情', en: 'angry expression, furrowed brows, pouty face' },
+      worried:   { ja: '焦って困っている表情', en: 'panicked worried expression, anxious eyes' },
+      thinking:  { ja: '悩んで考え込んでいる表情', en: 'thinking expression, puzzled face' },
+      surprised: { ja: '目を丸く開いた驚いた表情', en: 'surprised expression, wide-open eyes' },
+      scared:    { ja: 'びくっとした怖がっている表情', en: 'scared expression, trembling eyes, frightened face' }
+    }
+  };
+
+  const state = {
+    bodytype: OPTIONS.bodytype.round,
+    texture: null,
+    angle: OPTIONS.angle.front,
+    style: OPTIONS.style.pixar,
+    expression: null
+  };
+
+  function sel(key, value, btn) {
+    state[key] = value;
+    btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+  }
+
+  function setSpeciesHint(btn) {
+    btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    document.getElementById('species').focus();
+  }
+
+  function setExpression(value, btn) {
+    state.expression = value;
+    btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    document.getElementById('personality').value = value.ja;
+  }
+
+  function switchTab(lang) {
+    document.getElementById('content-ja').classList.toggle('show', lang === 'ja');
+    document.getElementById('content-en').classList.toggle('show', lang === 'en');
+    document.getElementById('tab-ja').className = 'tab-btn' + (lang === 'ja' ? ' ja-active' : '');
+    document.getElementById('tab-en').className = 'tab-btn' + (lang === 'en' ? ' en-active' : '');
+  }
+
+  function cleanText(value) {
+    return value.replace(/\s+/g, ' ').trim();
+  }
+
+  function normalizeEnglishText(value) {
+    return cleanText(value)
+      .replace(/[、。]/g, ',')
+      .replace(/：/g, ':')
+      .replace(/　/g, ' ');
+  }
+
+  function buildPrompts() {
+    const species = cleanText(document.getElementById('species').value);
+    const color = cleanText(document.getElementById('color').value);
+    const equipment = cleanText(document.getElementById('equipment').value);
+    const personalityInput = cleanText(document.getElementById('personality').value);
+
+    const bodytypeJa = state.bodytype?.ja || 'ぽっちゃり丸い体型';
+    const bodytypeEn = state.bodytype?.en || 'chubby round body';
+    const textureJa = state.texture?.ja || '';
+    const textureEn = state.texture?.en || '';
+    const angleJa = state.angle?.ja || '正面アングル';
+    const angleEn = state.angle?.en || 'front-facing view';
+    const styleJa = state.style?.ja || 'Pixar風の3Dキャラクター';
+    const styleEn = state.style?.en || 'Pixar-style 3D character';
+    const personalityJa = personalityInput || state.expression?.ja || 'かわいい笑顔';
+    const personalityEn = state.expression?.en || 'cute smiling face, small black eyes, soft pink cheeks';
+
+    const jaParts = [
+      `${species}のキャラクター`,
+      bodytypeJa,
+      color ? `色は${color}` : '',
+      textureJa ? `質感は${textureJa}` : '',
+      equipment && equipment !== 'なし' ? `身につけているもの：${equipment}` : 'アクセサリーなし',
+      `表情・性格：${personalityJa}`,
+      angleJa,
+      '白い背景',
+      styleJa,
+      '余分な手足なし',
+      '余分なパーツなし',
+      '一貫したキャラクターデザイン',
+      '高品質',
+      '超精細'
+    ].filter(Boolean);
+
+    const enParts = [
+      'masterpiece, best quality',
+      `a ${bodytypeEn} ${species} character`,
+      color ? normalizeEnglishText(color) : '',
+      textureEn,
+      equipment && equipment !== 'なし' ? normalizeEnglishText(equipment) : 'no accessories',
+      personalityInput ? normalizeEnglishText(personalityInput) : personalityEn,
+      angleEn,
+      'centered composition',
+      'clean white background',
+      styleEn,
+      'consistent character design',
+      'no extra limbs',
+      'no extra parts',
+      'high quality',
+      'ultra detailed',
+      '8K'
+    ].filter(Boolean);
+
+    const helperExpression = state.expression?.en || personalityEn;
+
+    return {
+      ja: jaParts.join('、'),
+      en: enParts.join(', '),
+      helper: helperExpression
+    };
+  }
+
+  async function generatePrompt() {
+    const species = cleanText(document.getElementById('species').value);
+    if (!species) {
+      alert('⚠️ キャラクターの種類を入力してください！');
+      return;
+    }
+
+    const btn = document.getElementById('generate-btn');
+    btn.disabled = true;
+    btn.textContent = '🔄 生成中...';
+    document.getElementById('loading-box').classList.add('show');
+    document.getElementById('result-area').classList.remove('show');
+
+    await new Promise(resolve => setTimeout(resolve, 350));
+
+    const result = buildPrompts();
+    document.getElementById('main-prompt-ja').value = result.ja;
+    document.getElementById('main-prompt-en').value = result.en;
+    document.getElementById('expression-helper').value = result.helper;
+
+    document.getElementById('loading-box').classList.remove('show');
+    document.getElementById('result-area').classList.add('show');
+    btn.disabled = false;
+    btn.textContent = '✨ プロンプトを自動生成する';
+    document.getElementById('result-area').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function copyResult(id, btn) {
+    const el = document.getElementById(id);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(el.value)
+        .then(() => showCopied(btn))
+        .catch(() => fallbackCopy(el, btn));
+    } else {
+      fallbackCopy(el, btn);
+    }
+  }
+
+  function fallbackCopy(el, btn) {
+    el.select();
+    el.setSelectionRange(0, 99999);
+    try { document.execCommand('copy'); showCopied(btn); }
+    catch(e) {
+      btn.textContent = '👆 長押しでコピー';
+      setTimeout(() => { btn.textContent = id === 'expression-helper' ? '📋 これだけコピー' : '📋 コピーする'; }, 3000);
+    }
+  }
+
+  function showCopied(btn) {
+    const original = btn.textContent;
+    btn.textContent = '✅ コピー完了！';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = original.includes('これだけ') ? '📋 これだけコピー' : original.includes('追加') ? '➕ 英語プロンプト末尾に追加' : '📋 コピーする';
+      btn.classList.remove('copied');
+    }, 1800);
+  }
+
+  function appendExpression() {
+    const promptArea = document.getElementById('main-prompt-en');
+    const helper = document.getElementById('expression-helper').value.trim();
+    if (!helper) return;
+    const current = promptArea.value.trim();
+    if (current.includes(helper)) return;
+    promptArea.value = current ? `${current}, ${helper}` : helper;
+    const btn = event.currentTarget;
+    showCopied(btn);
+  }
+</script>
+</body>
+</html>
